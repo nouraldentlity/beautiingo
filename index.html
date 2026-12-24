@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>بيوتينغو: معاينة نظام المجموعة الطبية</title>
+<meta name="claude:search" content="معاينة قابلة للتصفح لنظام إدارة مجموعة عيادات: لوحة رئيسية، لوحة كل العيادات، المالية والمحاسبة والمستلزمات والموارد البشرية والرواتب. يتنقل الزائر بين الصفحات والفروع. واجهة عربية بألوان كل فرع، والبيانات تجريبية.">
+<link rel="stylesheet" href="files/style.css">
+<style>
+html,body{height:100%}
+#pv{position:fixed;inset-block-end:18px;inset-inline-end:18px;z-index:90;display:flex;gap:10px;align-items:center;padding:8px 14px;border-radius:999px;background:#173b30;color:#fff;font:500 13px/1.5 BgAlexandria,BgManrope,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+#pv button{border:0;background:none;color:#fff;font-size:18px;line-height:1;min-width:28px;min-height:28px;cursor:pointer}
+#toast{position:fixed;inset-block-end:76px;inset-inline:0;margin:auto;width:max-content;max-width:calc(100vw - 32px);z-index:91;padding:12px 18px;border-radius:12px;background:#1d2522;color:#fff;font:500 14px/1.6 BgAlexandria,sans-serif;opacity:0;visibility:hidden;transition:opacity .2s}
+#toast.on{opacity:1;visibility:visible}
+#pick{position:fixed;z-index:95;min-width:250px;padding:8px;border-radius:14px;background:#fff;border:1px solid #dfe3df;box-shadow:0 12px 36px rgba(0,0,0,.16)}
+#pick button{display:flex;gap:10px;align-items:center;width:100%;min-height:48px;padding:8px 10px;border:0;border-radius:10px;background:none;text-align:start;font:500 14px/1.5 BgAlexandria,sans-serif;color:#1d2522;cursor:pointer}
+#pick button:hover,#pick button:focus-visible,#pick [aria-current]{background:#f1f4f0}
+#pick small{display:block;color:#5d6863}
+#wait{position:fixed;inset:0;display:grid;place-items:center;background:#fbfaf6;color:#173b30;font:500 16px/1.6 BgAlexandria,sans-serif;z-index:80}
+#wait[hidden],#pick[hidden]{display:none}
+@media(max-width:767px){#pv{inset-block-end:76px;inset-inline:auto 12px;padding:4px 12px;font-size:12px}#toast{inset-block-end:136px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="wait" role="status">جارٍ فتح المعاينة</div>
+<div id="pick" hidden></div>
+<div id="pv"><span>معاينة ببيانات تجريبية</span><button aria-label="إخفاء الشريط">×</button></div>
+<div id="toast" role="status"></div>
+<script>
+{
+const M={"branches":[{"theme":"group","name":"كل الفروع","area":"الإجماليات والمقارنة"},{"theme":"luma","name":"لوما","area":"الخوانيج، دبي"},{"theme":"flamingo","name":"فلامنغو","area":"القرائن، الشارقة"},{"theme":"tajmeel","name":"تجميل مويلح","area":"مويلح، الشارقة"},{"theme":"royal","name":"تجميل رويال","area":"الزوراء، عجمان"}],"menu":[{"sec":"الرئيسية","name":"","path":"beautiingo"},{"sec":"صفحتي","name":"","path":"my-page"},{"sec":"كل العيادات","name":"","path":"all-clinics"},{"sec":"العيادة","name":"الملخص","path":"clinic-summary"},{"sec":"العيادة","name":"الزيارات","path":"action-785"},{"sec":"العيادة","name":"الخدمات","path":"action-787"},{"sec":"العيادة","name":"الأطباء والغرف","path":"action-789"},{"sec":"العيادة","name":"الإجازات والإغلاقات","path":"action-790"},{"sec":"المالية","name":"الملخص","path":"finance-summary"},{"sec":"المالية","name":"فواتير المرضى","path":"action-818"},{"sec":"المالية","name":"صناديق النقد","path":"action-801"},{"sec":"المالية","name":"عروض الباقات","path":"action-802"},{"sec":"المالية","name":"باقات المرضى","path":"action-803"},{"sec":"المالية","name":"الاستردادات","path":"action-804"},{"sec":"المالية","name":"تسويات البطاقات","path":"action-805"},{"sec":"المالية","name":"الشيكات","path":"action-807"},{"sec":"المالية","name":"مطالبات التأمين","path":"action-808"},{"sec":"المالية","name":"دفعات الموردين","path":"action-809"},{"sec":"المحاسبة","name":"الملخص","path":"accounting-summary"},{"sec":"المحاسبة","name":"التقارير المالية","path":"action-817"},{"sec":"المحاسبة","name":"استيراد البنك","path":"action-806"},{"sec":"المحاسبة","name":"مطابقة البنك","path":"action-819"},{"sec":"المحاسبة","name":"كشوف العمولات","path":"action-810"},{"sec":"المحاسبة","name":"قواعد العمولات","path":"action-811"},{"sec":"المحاسبة","name":"التحميل بين الشركات","path":"action-812"},{"sec":"المحاسبة","name":"الأصول الثابتة","path":"action-813"},{"sec":"المحاسبة","name":"الموازنات","path":"action-814"},{"sec":"المحاسبة","name":"إغلاق الشهر","path":"action-815"},{"sec":"المحاسبة","name":"حسابات الترحيل","path":"action-792"},{"sec":"المستلزمات","name":"الملخص","path":"supplies-summary"},{"sec":"المستلزمات","name":"استخدام المواد","path":"action-793"},{"sec":"المستلزمات","name":"النقل بين الفروع","path":"action-795"},{"sec":"المستلزمات","name":"جرد المخزون","path":"action-796"},{"sec":"المستلزمات","name":"طلبات الشراء","path":"action-797"},{"sec":"المستلزمات","name":"مواد الخدمات","path":"action-798"},{"sec":"الموارد البشرية","name":"الملخص","path":"people-summary"},{"sec":"الموارد البشرية","name":"الموظفون","path":"staff"},{"sec":"الموارد البشرية","name":"الحضور","path":"attendance-day"},{"sec":"الموارد البشرية","name":"الإجازات","path":"leave"},{"sec":"الموارد البشرية","name":"جدول الورديات","path":"action-831"},{"sec":"الموارد البشرية","name":"التراخيص","path":"action-832"},{"sec":"الموارد البشرية","name":"الإعلانات","path":"action-834"},{"sec":"الموارد البشرية","name":"إنهاء الخدمة","path":"action-835"},{"sec":"الرواتب","name":"الملخص","path":"payroll-summary"},{"sec":"الرواتب","name":"مسير الرواتب","path":"payroll-run"},{"sec":"الرواتب","name":"الرواتب","path":"action-836"},{"sec":"الرواتب","name":"السلف","path":"action-837"},{"sec":"الرواتب","name":"سجل المسيرات","path":"action-839"},{"sec":"الرواتب","name":"قواعد الرواتب","path":"action-838"},{"sec":"الإدارة والرقابة","name":"الملخص","path":"control-summary"},{"sec":"الإدارة والرقابة","name":"الفروع","path":"action-777"},{"sec":"الإدارة والرقابة","name":"الموافقات","path":"action-779"},{"sec":"الإدارة والرقابة","name":"من يرى ماذا","path":"action-821"},{"sec":"الإدارة والرقابة","name":"الوصول المؤقت","path":"action-778"},{"sec":"الإدارة والرقابة","name":"حدود الموافقات","path":"action-780"},{"sec":"الإدارة والرقابة","name":"سجل التدقيق","path":"action-781"},{"sec":"الإدارة والرقابة","name":"مجموعات الخدمات","path":"action-788"}]},$=q=>document.querySelector(q),app=$('#app'),pick=$('#pick'),toast=$('#toast'),wait=$('#wait'),cache={};
+let branch=0,page='beautiingo',size='';
+const say=t=>{toast.textContent=t;toast.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.remove('on'),2600)};
+const width=()=>innerWidth<768?'m':'d';
+const load=k=>cache[k]??=fetch(`data/${k}.json`).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{delete cache[k];throw e});
+async function show(p,b=branch,top=true){
+  size=width();if(!app.innerHTML)wait.hidden=false;
+  let d;try{d=await load(`${b}-${size}`)}catch{wait.hidden=false;wait.textContent='تعذر فتح الصفحة. حدّث الصفحة وجرّب مرة أخرى.';return}
+  let v=d[p];
+  if(!v&&b){say('هذه الصفحة متاحة في المعاينة لكل الفروع معاً');b=0;return show(p,0,top)}
+  if(!v)return;
+  branch=b;page=p;app.innerHTML=v.html;document.body.className=v.cls;document.body.dataset.bgTheme=v.theme;wait.hidden=true;pick.hidden=true;
+  const h=p.replace('~','--')+(b?`-${b}`:'');if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);
+  if(top)document.querySelectorAll('.bg_page,.o_content').forEach(e=>e.scrollTop=0);
+}
+const read=()=>{let h=location.hash.slice(1),b=0;const m=h.match(/^(.*)-([1-4])$/);if(m&&!/^action-\d+$/.test(h)){h=m[1];b=+m[2]}return[h.replace('--','~')||'beautiingo',b]};
+function branches(at){
+  const r=at.getBoundingClientRect();pick.innerHTML='';
+  M.branches.forEach((x,i)=>{const e=document.createElement('button');if(i===branch)e.setAttribute('aria-current','true');e.innerHTML='<span class="bg_mark"></span><span><strong></strong><small></small></span>';e.children[0].dataset.bgTheme=x.theme;e.querySelector('strong').textContent=x.name;e.querySelector('small').textContent=x.area;e.onclick=()=>show(page,i);pick.append(e)});
+  pick.hidden=false;pick.style.top=r.bottom+6+'px';pick.style.left=Math.max(12,Math.min(r.left,innerWidth-pick.offsetWidth-12))+'px';pick.querySelector('button').focus();
+}
+const text=e=>(e.innerText||e.title||'').trim().replace(/\s+/g,' ');
+app.addEventListener('submit',e=>e.preventDefault());
+app.addEventListener('click',e=>{
+  const el=e.target.closest('button,a,[role=tab],[role=button],summary,tr.o_data_row,.o_kanban_record');if(!el){pick.hidden=true;return}
+  if(el.closest('summary'))return;e.preventDefault();
+  if(el.matches('.bg_branch_button'))return pick.hidden?branches(el):(pick.hidden=true);
+  if(el.matches('.bg_side_back'))return sheet(false);
+  if(el.closest('.bg_bottom')&&el.hasAttribute('aria-controls'))return sheet();
+  if(el.matches('.bg_side_toggle')){document.body.classList.toggle('bg_side_open');document.body.classList.toggle('bg_side_rail');return}
+  if(el.closest('.bg_side')){
+    if(el.matches('.out'))return say('تسجيل الخروج يعمل في النظام نفسه');
+    if(el.closest('.bg_side_sub')){const sec=el.closest('.bg_side_sub').parentElement.querySelector('.bg_side_item').title;return go(M.menu.find(m=>m.sec===sec&&m.name===text(el)))}
+    return go(M.menu.find(m=>m.sec===el.title));
+  }
+  if(el.closest('.bg_bottom'))return go(M.menu.find(m=>m.sec===text(el)));
+  if(/^bg_tab_/.test(el.id)){const t=page.split('~')[0]+'~'+el.id;return show(cacheHas(t)?t:'beautiingo')}
+  const jump=el.getAttribute('href');if(jump&&jump.length>1&&jump[0]==='#'){document.getElementById(jump.slice(1))?.scrollIntoView();return}
+  if(el.closest('.bg_jump')){const h=[...app.querySelectorAll('h2')].find(x=>text(x)===text(el));if(h)return h.scrollIntoView({block:'start'})}
+  if(el.getAttribute('aria-expanded')==='true'&&el.matches('.icon')){const s=el.closest('section');const c=s&&[...s.children].slice(1);if(c?.length){const off=!c[0].hidden;c.forEach(x=>x.hidden=off);return}}
+  if(page==='all-clinics'){const s=el.closest('section');const id=s?.querySelector('h2')?.id;const sum={bg_name_ops:'clinic-summary',bg_name_finance:'finance-summary',bg_name_accounting:'accounting-summary',bg_name_stock:'supplies-summary',bg_name_people:'people-summary',bg_name_payroll:'payroll-summary',bg_name_setup:'control-summary'}[id];if(sum&&el.closest('header'))return show(sum)}
+  const t=text(el),b=M.branches.findIndex((x,i)=>i&&(t===x.name||el.closest('[data-bg-theme]')?.dataset.bgTheme===x.theme&&/افتح|فتح/.test(t)));if(b>0)return show(page,b);
+  const hit=M.menu.find(m=>m.name===t&&t!=='الملخص')||M.menu.find(m=>!m.name&&m.sec===t);if(hit)return go(hit);
+  say('هذا الإجراء يعمل في النظام نفسه، والمعاينة للتصفح فقط');
+});
+let has={};const cacheHas=t=>has[t];
+const go=m=>m?show(m.path):say('هذه الصفحة تُفتح من النظام نفسه');
+function sheet(on){const n=app.querySelector('.bg_side');on??=!n.classList.contains('sheet');n.classList.toggle('sheet',on);app.querySelector('.bg_side_back')?.remove();if(on){const x=document.createElement('button');x.className='bg_side_back';x.setAttribute('aria-label','إغلاق القائمة');n.before(x)}}
+$('#pv button').onclick=()=>$('#pv').remove();
+addEventListener('keydown',e=>{if(e.key==='Escape'){pick.hidden=true;if(app.querySelector('.bg_side.sheet'))sheet(false)}});
+document.addEventListener('click',e=>{if(!pick.contains(e.target)&&!e.target.closest('.bg_branch_button'))pick.hidden=true},true);
+addEventListener('hashchange',()=>show(...read()));
+addEventListener('resize',()=>{if(width()!==size)show(page,branch,false)});
+load(`0-${width()}`).then(d=>{has=Object.fromEntries(Object.keys(d).map(k=>[k,1]))}).catch(()=>{});
+show(...read());
+}
+</script>
+</body>
+</html>
